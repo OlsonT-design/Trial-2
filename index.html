@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Decimal Dynamo: Shift Challenge</title>
+    <!-- Load Tailwind CSS --><script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Poppins:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e0f2f7; /* Light background */
+            color: #1a202c;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        h1, h2, h3 {
+            font-family: 'Poppins', sans-serif;
+        }
+        .game-card {
+            max-width: 600px;
+            background-color: #ffffff;
+            border: 4px solid #2563eb;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+        }
+        input[type="number"], input[type="text"] {
+            border: 2px solid #ccc;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            transition: border-color 0.2s;
+        }
+        input:focus {
+            border-color: #fbbf24;
+            outline: none;
+        }
+        .division-text {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #8b5cf6;
+        }
+        .btn-check {
+            background-color: #10b981;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .btn-check:hover {
+            background-color: #059669;
+            transform: scale(1.02);
+        }
+        .btn-next {
+            background-color: #2563eb;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .btn-next:hover {
+            background-color: #1d4ed8;
+            transform: scale(1.02);
+        }
+        /* Style for the detailed correction box */
+        .correction-box {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out, padding 0.5s ease-in-out;
+        }
+        .correction-box.show {
+            max-height: 500px; /* Sufficiently large height */
+            padding: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <script>
+        // Set Tailwind configuration for custom colors
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brand-blue': '#2563eb',
+                        'brand-yellow': '#fbbf24',
+                        'brand-green': '#10b981',
+                        'brand-purple': '#8b5cf6',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Poppins', 'sans-serif'],
+                    },
+                },
+            }
+        }
+    </script>
+
+    <div id="game-container" class="game-card p-6 md:p-8 m-4 w-full">
+
+        <h1 class="text-3xl md:text-4xl text-center font-heading font-bold text-brand-blue mb-2">
+            Decimal Dynamo ⚡
+        </h1>
+        <p class="text-center text-text-gray mb-6">Master the Decimal Shift (Steps 1-3)</p>
+
+        <!-- Scoreboard -->
+        <div class="flex justify-between items-center bg-gray-100 p-4 rounded-lg mb-6 shadow-md">
+            <span class="text-lg font-semibold text-brand-purple">Score: <span id="score">0</span></span>
+            <span class="text-lg font-semibold text-brand-blue">Round: <span id="round">1</span></span>
+        </div>
+
+        <!-- Problem Display -->
+        <div class="text-center p-6 bg-brand-yellow/30 rounded-lg mb-6 border-2 border-brand-yellow">
+            <h2 class="text-xl font-semibold text-text-dark mb-3">Original Problem:</h2>
+            <div id="problem-display" class="division-text flex justify-center items-center space-x-2">
+                <!-- Problem will be inserted here -->
+            </div>
+        </div>
+
+        <!-- User Input Section -->
+        <div class="space-y-6">
+
+            <!-- Input 1: Shift Count -->
+            <div>
+                <label for="shift-input" class="block text-lg font-medium text-brand-blue mb-2 flex items-center">
+                    1️⃣ How many places must the decimal shift right?
+                </label>
+                <input type="number" id="shift-input" class="w-full" placeholder="Enter a number (e.g., 2)">
+            </div>
+
+            <!-- Input 2: New Problem -->
+            <div>
+                <label class="block text-lg font-medium text-brand-blue mb-2 flex items-center">
+                    2️⃣ What is the transformed problem?
+                </label>
+                <div class="flex items-center space-x-2">
+                    <input type="text" id="new-divisor-input" class="w-1/2 text-center" placeholder="New Divisor (e.g., 25)">
+                    <span class="text-2xl text-brand-purple">÷</span>
+                    <input type="text" id="new-dividend-input" class="w-1/2 text-center" placeholder="New Dividend (e.g., 650)">
+                </div>
+            </div>
+        </div>
+
+        <!-- Buttons and Feedback -->
+        <div class="mt-8 flex flex-col md:flex-row justify-center space-y-3 md:space-y-0 md:space-x-4">
+            <button id="check-btn" onclick="checkAnswer()" class="btn-check text-white font-bold py-3 px-6 rounded-lg shadow-lg uppercase tracking-wider">
+                Check My Answer!
+            </button>
+            <button id="next-btn" onclick="startRound()" class="btn-next text-white font-bold py-3 px-6 rounded-lg shadow-lg uppercase tracking-wider hidden">
+                Next Problem
+            </button>
+        </div>
+
+        <!-- Feedback Message Box -->
+        <div id="feedback" class="mt-6 p-4 rounded-lg text-center font-semibold transition-all duration-300 transform opacity-0 scale-95 hidden">
+            <!-- Feedback message goes here -->
+        </div>
+        
+        <!-- Detailed Correction Box (Hidden by default) -->
+        <div id="correction-details" class="correction-box bg-red-100 text-text-dark rounded-lg mt-4 shadow-inner">
+        </div>
+
+    </div>
+
+    <script>
+        let currentProblem = {};
+        let score = 0;
+        let round = 1;
+        
+        // Use a simple data structure to store results for verification
+        const results = {
+            shiftCount: 0,
+            newDivisor: '',
+            newDividend: ''
+        };
+
+        const scoreElement = document.getElementById('score');
+        const roundElement = document.getElementById('round');
+        const problemDisplay = document.getElementById('problem-display');
+        const shiftInput = document.getElementById('shift-input');
+        const newDivisorInput = document.getElementById('new-divisor-input');
+        const newDividendInput = document.getElementById('new-dividend-input');
+        const checkBtn = document.getElementById('check-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const feedbackBox = document.getElementById('feedback');
+        const correctionDetailsBox = document.getElementById('correction-details');
+
+
+        // Helper function to sanitize float strings (remove trailing zeros and unnecessary decimal)
+        function sanitizeFloat(num) {
+            let str = String(num);
+            if (str.includes('.')) {
+                // Remove trailing zeros
+                str = str.replace(/0+$/, "");
+                // Remove trailing decimal point if it exists
+                str = str.replace(/\.$/, "");
+            }
+            return str;
+        }
+
+        /**
+         * Generates a random problem focusing on divisor shifting (Steps 1 & 2)
+         */
+        function generateProblem() {
+            // Randomly determine the number of decimal places in the divisor (1 or 2)
+            const shift = Math.floor(Math.random() * 2) + 1; // 1 or 2 places
+
+            // 1. Generate Divisor (must be a decimal with 'shift' places)
+            // Example: shift=2 -> divisor is 0.XX
+            let divisor;
+            if (shift === 1) { // 0.1 to 0.9
+                 divisor = Math.floor(Math.random() * 9 + 1) / 10;
+            } else { // 0.01 to 0.99
+                 divisor = Math.floor(Math.random() * 90 + 10) / 100;
+            }
+
+            // 2. Generate Dividend (can be a whole number or a simple decimal)
+            let dividend = (Math.floor(Math.random() * 90) + 10) + (Math.floor(Math.random() * 10) / 10);
+            
+            // Format dividend to have max 1 decimal place initially, unless it's a whole number
+            if (dividend % 1 === 0) {
+                 dividend = dividend.toFixed(0);
+            } else {
+                 dividend = dividend.toFixed(1);
+            }
+            
+            // --- Calculate Correct Transformation ---
+
+            // The divisor is shifted by 'shift' places (it becomes a whole number)
+            // Rounding is needed due to float precision issues
+            const correctNewDivisor = Math.round(parseFloat(divisor) * (10 ** shift));
+
+            // The dividend is shifted by 'shift' places (may require adding zeros)
+            const correctNewDividendFloat = parseFloat(dividend) * (10 ** shift);
+            
+            // Store the problem and results
+            currentProblem = {
+                originalDivisor: parseFloat(divisor),
+                originalDividend: parseFloat(dividend),
+            };
+
+            results.shiftCount = shift;
+            results.newDivisor = String(correctNewDivisor);
+            // Use sanitizeFloat to format the final dividend result
+            results.newDividend = sanitizeFloat(correctNewDividendFloat);
+
+            console.log(`[DEBUG] Correct Answer: Shift=${results.shiftCount}, New D'sor=${results.newDivisor}, New D'dend=${results.newDividend}`);
+        }
+
+        /**
+         * Generates the detailed correction steps HTML.
+         */
+        function getDetailedCorrection() {
+            const shift = results.shiftCount;
+            const divisor = currentProblem.originalDivisor;
+            const dividend = currentProblem.originalDividend;
+            const newDivisor = results.newDivisor;
+            const newDividend = results.newDividend;
+            const powerOfTen = 10 ** shift;
+            
+            // Format dividend and divisor strings to show exactly what was on screen
+            const originalDivisorStr = String(currentProblem.originalDivisor);
+            const originalDividendStr = String(currentProblem.originalDividend);
+
+            let correctionHtml = `
+                <h4 class="text-xl font-heading font-bold text-red-700 mb-3 text-center">🛠️ Correction Steps:</h4>
+                <div class="text-left space-y-4">
+                    <p class="font-bold text-brand-blue">1. Find the Shift (Divisor):</p>
+                    <div class="bg-red-200 p-3 rounded-md text-sm shadow-sm">
+                        The divisor is <strong>${originalDivisorStr}</strong>. It has <strong>${shift}</strong> decimal place(s).
+                        <br>Therefore, you must shift the decimal <span class="font-extrabold text-brand-purple">${shift} place(s)</span> right.
+                    </div>
+
+                    <p class="font-bold text-brand-blue">2. Transform the Divisor:</p>
+                    <div class="bg-red-200 p-3 rounded-md text-sm shadow-sm">
+                        To remove the decimal, multiply the divisor: ${originalDivisorStr} &times; ${powerOfTen} = <strong>${newDivisor}</strong>.
+                        <br>The **New Divisor** is: <span class="font-extrabold text-brand-green">${newDivisor}</span>.
+                    </div>
+
+                    <p class="font-bold text-brand-blue">3. Transform the Dividend:</p>
+                    <div class="bg-red-200 p-3 rounded-md text-sm shadow-sm">
+                        Shift the dividend's decimal <strong>${shift}</strong> place(s) right (the same number!):
+                        <br>${originalDividendStr} &times; ${powerOfTen} = <strong>${newDividend}</strong>.
+                        ${(newDividend.length > originalDividendStr.length + shift - 1 || !String(originalDividendStr).includes('.')) ? '<br><span class="text-red-700 font-bold">Note: This shift required adding zero(s) as placeholders!</span>' : ''}
+                        <br>The **New Dividend** is: <span class="font-extrabold text-brand-green">${newDividend}</span>.
+                    </div>
+
+                    <p class="text-lg font-bold mt-4 text-center">✅ Correct Transformed Problem: <span class="text-brand-purple">${newDividend} &divide; ${newDivisor}</span></p>
+                </div>
+            `;
+
+            return correctionHtml;
+        }
+
+        function startRound() {
+            generateProblem();
+            roundElement.textContent = round;
+
+            // Clear inputs and reset UI state
+            shiftInput.value = '';
+            newDivisorInput.value = '';
+            newDividendInput.value = '';
+            
+            checkBtn.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+            feedbackBox.classList.add('hidden', 'opacity-0', 'scale-95');
+            
+            // Hide correction details
+            correctionDetailsBox.innerHTML = '';
+            correctionDetailsBox.classList.remove('show');
+            
+            // Display the new problem, using .toFixed(0) or .toFixed(1) to prevent long floats
+            problemDisplay.innerHTML = `
+                <span class="text-brand-purple">${currentProblem.originalDividend}</span>
+                <span class="text-gray-400">÷</span>
+                <span class="text-brand-blue">${currentProblem.originalDivisor}</span>
+            `;
+            
+            // Enable inputs
+            shiftInput.disabled = false;
+            newDivisorInput.disabled = false;
+            newDividendInput.disabled = false;
+        }
+
+        function checkAnswer() {
+            // Get user input
+            const userShift = parseInt(shiftInput.value);
+            // Sanitize user input before comparison
+            const userNewDivisor = sanitizeFloat(newDivisorInput.value.trim());
+            const userNewDividend = sanitizeFloat(newDividendInput.value.trim());
+
+            // Check if inputs are empty
+            if (isNaN(userShift) || userNewDivisor === '' || userNewDividend === '') {
+                showFeedback("🤔 Please fill in all three input fields!", 'bg-brand-yellow/50 text-text-dark');
+                return;
+            }
+
+            // Comparison
+            const isShiftCorrect = userShift === results.shiftCount;
+            const isDivisorCorrect = userNewDivisor === results.newDivisor;
+            const isDividendCorrect = userNewDividend === results.newDividend;
+            
+            let isCorrect = isShiftCorrect && isDivisorCorrect && isDividendCorrect;
+
+            // Update Feedback
+            if (isCorrect) {
+                score++;
+                showFeedback("🎉 Correct! All three steps are perfect. You transformed the problem correctly!", 'bg-brand-green/50 text-brand-green');
+                scoreElement.textContent = score;
+                // Ensure correction details are hidden on correct answer
+                correctionDetailsBox.innerHTML = '';
+                correctionDetailsBox.classList.remove('show');
+            } else {
+                // Show general incorrect message
+                showFeedback("❌ Incorrect! The rules are tricky. Review the steps below to see the correct transformation.", 'bg-red-300 text-red-800');
+                
+                // Generate and display detailed correction steps
+                const correctionSteps = getDetailedCorrection();
+                correctionDetailsBox.innerHTML = correctionSteps;
+                correctionDetailsBox.classList.add('show');
+            }
+            
+            // Disable inputs and show next button
+            shiftInput.disabled = true;
+            newDivisorInput.disabled = true;
+            newDividendInput.disabled = true;
+            checkBtn.classList.add('hidden');
+            nextBtn.classList.remove('hidden');
+            
+            // Prepare for next round
+            round++;
+        }
+
+        function showFeedback(message, classes) {
+            feedbackBox.innerHTML = message;
+            feedbackBox.className = 'mt-6 p-4 rounded-lg text-center font-semibold transition-all duration-300 transform';
+            feedbackBox.classList.add(...classes.split(' '));
+            feedbackBox.classList.remove('hidden', 'opacity-0', 'scale-95');
+            // Animate it in
+            setTimeout(() => {
+                 feedbackBox.classList.add('opacity-100', 'scale-100');
+            }, 10);
+        }
+
+        // Start the game when the page loads
+        window.onload = startRound;
+
+    </script>
+
+</body>
+</html>
